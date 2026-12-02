@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobFlow — Smart Job & Resume Tracker</title>
+  <meta name="description" content="A modern, visual Kanban job application tracker with interview round tracking and resume storage.">
+  
+  <!-- Modern Google Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Fullscreen Auth Gate (Shown when logged out) -->
+  <div id="auth-gate-screen" class="auth-gate-screen" style="display: none;">
+    <div class="auth-gate-card">
+      <div class="auth-gate-brand">
+        <div class="brand-logo-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+        </div>
+        <h2>JobFlow</h2>
+        <p class="auth-gate-tagline">Track your tech job applications, interview rounds, and salary offers in one private workspace.</p>
+      </div>
+
+      <!-- Auth Switcher Tabs -->
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab-btn active" id="tab-login">Sign In</button>
+        <button type="button" class="auth-tab-btn" id="tab-register">Create Account</button>
+      </div>
+
+      <!-- Alert Notification Box -->
+      <div id="auth-alert-box" class="auth-alert" style="display: none;"></div>
+
+      <!-- Form 1: Sign In -->
+      <form id="form-login" class="auth-form" autocomplete="off">
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <input type="email" id="login-email" required placeholder="name@example.com" autocomplete="off">
+        </div>
+        <div class="form-group" style="margin-top: 14px;">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" required placeholder="••••••••" autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 22px; width: 100%;" id="btn-submit-login">
+          Sign In to JobFlow
+        </button>
+      </form>
+
+      <!-- Form 2: Create Account -->
+      <form id="form-register" class="auth-form" style="display: none;" autocomplete="off">
+        <div class="form-group">
+          <label for="reg-name">Your Full Name</label>
+          <input type="text" id="reg-name" required placeholder="e.g. Chenna" autocomplete="off">
+        </div>
+        <div class="form-group" style="margin-top: 14px;">
+          <label for="reg-email">Email Address</label>
+          <input type="email" id="reg-email" required placeholder="name@example.com" autocomplete="off">
+        </div>
+        <div class="form-group" style="margin-top: 14px;">
+          <label for="reg-password">Password (Minimum 6 characters)</label>
+          <input type="password" id="reg-password" required minlength="6" placeholder="Create a secure password" autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 22px; width: 100%;" id="btn-submit-register">
+          Create Account & Enter
+        </button>
+      </form>
+
+      <div class="auth-features-preview">
+        <div class="auth-feature-item">
+          <span>🔒</span>
+          <span>Private MySQL cloud storage (isolated per user)</span>
+        </div>
+        <div class="auth-feature-item">
+          <span>📊</span>
+          <span>Interactive Kanban pipeline from Wishlist to Offer</span>
+        </div>
+        <div class="auth-feature-item">
+          <span>📎</span>
+          <span>Tailored PDF resume attachments & milestones</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- App Container (Shown when logged in) -->
+  <div class="app-layout" id="app-layout" style="display: none;">
+    
+    <!-- Top Header -->
+    <header class="top-nav" id="main-header">
+      <div class="nav-brand">
+        <div class="brand-logo-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>JobFlow</h1>
+          <div class="brand-subrow">
+            <span class="brand-badge">Pipeline & Resumes</span>
+            <span class="db-status-badge" id="db-status-badge" title="Database connection status">
+              <span class="status-dot" id="status-dot"></span>
+              <span id="db-status-text">Checking Database...</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Controls -->
+      <div class="nav-actions">
+        <button id="btn-clear-all" class="btn btn-secondary btn-danger-hover" title="Delete all applications and start fresh">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          Clear All
+        </button>
+
+        <button id="btn-export-data" class="btn btn-secondary" title="Backup all data to JSON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Export
+        </button>
+
+        <label for="input-import-data" class="btn btn-secondary file-upload-label" title="Restore data from JSON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Import
+          <input type="file" id="input-import-data" accept=".json" style="display: none;">
+        </label>
+
+        <!-- User Authentication & Profile Widget -->
+        <div id="auth-nav-container">
+          <button id="btn-open-auth-modal" class="btn btn-secondary" title="Sign In or Register">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            Sign In
+          </button>
+          
+          <div id="user-profile-widget" style="display: none;" class="user-profile-widget">
+            <div class="user-avatar-badge" id="user-avatar-initials">U</div>
+            <span class="user-name-text" id="user-display-name">User</span>
+            <button id="btn-logout" class="btn btn-ghost btn-xs btn-logout" title="Log Out">Log Out</button>
+          </div>
+        </div>
+
+        <button id="btn-open-add-modal" class="btn btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Add Application
+        </button>
+      </div>
+    </header>
+
+    <!-- Metrics Summary Bar -->
+    <section class="metrics-grid" id="metrics-summary">
+      <div class="metric-card">
+        <div class="metric-icon metric-purple">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        </div>
+        <div class="metric-info">
+          <span class="metric-label">Total Applied</span>
+          <span class="metric-value" id="stat-total-applied">0</span>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon metric-amber">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+        </div>
+        <div class="metric-info">
+          <span class="metric-label">Shortlisted</span>
+          <span class="metric-value" id="stat-shortlisted">0</span>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon metric-cyan">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+        </div>
+        <div class="metric-info">
+          <span class="metric-label">In Interviews</span>
+          <span class="metric-value" id="stat-interviewing">0</span>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon metric-emerald">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+        </div>
+        <div class="metric-info">
+          <span class="metric-label">Offers Received</span>
+          <span class="metric-value" id="stat-offers">0</span>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon metric-blue">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        </div>
+        <div class="metric-info">
+          <span class="metric-label">Response Rate</span>
+          <span class="metric-value" id="stat-response-rate">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search & Filter Controls -->
+    <section class="filter-bar" id="search-filter-controls">
+      <div class="search-box">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" id="input-search" placeholder="Search by company, role, or keywords...">
+      </div>
+
+      <div class="filter-group">
+        <select id="select-filter-mode" class="filter-select">
+          <option value="all">All Work Modes</option>
+          <option value="Remote">Remote</option>
+          <option value="Hybrid">Hybrid</option>
+          <option value="Onsite">Onsite</option>
+        </select>
+
+        <select id="select-filter-resume" class="filter-select">
+          <option value="all">All Resumes</option>
+          <option value="with-resume">Has Attached Resume</option>
+          <option value="without-resume">No Resume Attached</option>
+        </select>
+
+        <button id="btn-clear-filters" class="btn btn-ghost" title="Reset Filters">
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <!-- Kanban Board Section -->
+    <main class="kanban-board" id="kanban-pipeline">
+      
+      <!-- 1. Wishlist Column -->
+      <div class="kanban-column" data-status="wishlist" id="col-wishlist">
+        <div class="column-header">
+          <div class="column-title-group">
+            <span class="column-indicator indicator-purple"></span>
+            <h2>Wishlist</h2>
+          </div>
+          <span class="column-count" id="count-wishlist">0</span>
+        </div>
+        <div class="cards-container" id="cards-wishlist"></div>
+      </div>
+
+      <!-- 2. Applied Column -->
+      <div class="kanban-column" data-status="applied" id="col-applied">
+        <div class="column-header">
+          <div class="column-title-group">
+            <span class="column-indicator indicator-blue"></span>
+            <h2>Applied</h2>
+          </div>
+          <span class="column-count" id="count-applied">0</span>
+        </div>
+        <div class="cards-container" id="cards-applied"></div>
+      </div>
+
+      <!-- 3. Shortlisted Column -->
+      <div class="kanban-column" data-status="shortlisted" id="col-shortlisted">
+        <div class="column-header">
+          <div class="column-title-group">
+            <span class="column-indicator indicator-amber"></span>
+            <h2>Shortlisted</h2>
+          </div>
+          <span class="column-count" id="count-shortlisted">0</span>
+        </div>
+        <div class="cards-container" id="cards-shortlisted"></div>
+      </div>
+
+      <!-- 4. Interviewing Column -->
+      <div class="kanban-column" data-status="interviewing" id="col-interviewing">
+        <div class="column-header">
+          <div class="column-title-group">
+            <span class="column-indicator indicator-cyan"></span>
+            <h2>Interviewing</h2>
+          </div>
+          <span class="column-count" id="count-interviewing">0</span>
+        </div>
+        <div class="cards-container" id="cards-interviewing"></div>
+      </div>
+
+      <!-- 5. Offer Column -->
+      <div class="kanban-column" data-status="offer" id="col-offer">
+        <div class="column-header">
+          <div class="column-title-group">
+            <span class="column-indicator indicator-emerald"></span>
+            <h2>Offer</h2>
+          </div>
+          <span class="column-count" id="count-offer">0</span>
+        </div>
+        <div class="cards-container" id="cards-offer"></div>
+      </div>
+
+      <!-- 6. Rejected Column -->
+      <div class="kanban-column" data-status="rejected" id="col-rejected">
+        <div class="column-header">
+          <div class="column-title-group">
+            <span class="column-indicator indicator-slate"></span>
+            <h2>Rejected</h2>
+          </div>
+          <span class="column-count" id="count-rejected">0</span>
+        </div>
+        <div class="cards-container" id="cards-rejected"></div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Modal: Add / Edit Application -->
+  <div class="modal-backdrop" id="modal-app-form">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-form-title">Add Job Application</h3>
+        <button class="btn-close-modal" id="btn-close-form" aria-label="Close dialog">&times;</button>
+      </div>
+
+      <form id="form-job-application">
+        <input type="hidden" id="form-job-id">
+
+        <div class="form-grid">
+          
+          <!-- Company & Role -->
+          <div class="form-group">
+            <label for="form-company">Company Name *</label>
+            <input type="text" id="form-company" required placeholder="e.g. Google, Stripe, Microsoft">
+          </div>
+
+          <div class="form-group">
+            <label for="form-title">Role Title *</label>
+            <input type="text" id="form-title" required placeholder="e.g. Senior Frontend Engineer">
+          </div>
+
+          <!-- Stage & Sub-Round -->
+          <div class="form-group">
+            <label for="form-status">Pipeline Stage *</label>
+            <select id="form-status" required>
+              <option value="wishlist">Wishlist</option>
+              <option value="applied">Applied</option>
+              <option value="shortlisted">Shortlisted</option>
+              <option value="interviewing">Interviewing</option>
+              <option value="offer">Offer Received</option>
+              <option value="rejected">Rejected / Archived</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="group-current-round">
+            <label for="form-current-round">Current Interview Round</label>
+            <select id="form-current-round">
+              <option value="none">None / Not Scheduled</option>
+              <option value="hr_round">📞 HR Screen / Recruiter Call</option>
+              <option value="technical">💻 Technical / Coding Round</option>
+              <option value="managerial">👥 Managerial / Behavioral</option>
+              <option value="final_round">🏁 Final Round / Exec Review</option>
+            </select>
+          </div>
+
+          <!-- Work Mode & Salary -->
+          <div class="form-group">
+            <label for="form-mode">Work Mode</label>
+            <select id="form-mode">
+              <option value="Remote">Remote</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="Onsite">Onsite</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="form-salary">Salary / Compensation</label>
+            <input type="text" id="form-salary" placeholder="e.g. $130,000 - $155,000">
+          </div>
+
+          <!-- Job URL & Date Applied -->
+          <div class="form-group">
+            <label for="form-url">Job Posting URL</label>
+            <input type="url" id="form-url" placeholder="https://careers.example.com/job/123">
+          </div>
+
+          <div class="form-group">
+            <label for="form-date">Date Applied / Saved</label>
+            <input type="date" id="form-date" required>
+          </div>
+
+        </div>
+
+        <!-- Resume Attachment Section -->
+        <div class="form-section-box">
+          <div class="section-box-header">
+            <h4>📎 Resume Attached for this Role</h4>
+            <span class="subtext">Attach the tailored resume version used for this specific application</span>
+          </div>
+
+          <div class="resume-dropzone" id="resume-dropzone">
+            <input type="file" id="form-resume-file" accept=".pdf,.doc,.docx" style="display: none;">
+            <div class="dropzone-empty" id="dropzone-empty-state">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              <p>Drag and drop your tailored resume (PDF or DOCX) here, or <button type="button" class="btn-text-link" id="btn-browse-resume">browse files</button></p>
+              <span class="file-hint">Stored safely inside your browser (Base64)</span>
+            </div>
+
+            <div class="resume-preview-chip" id="dropzone-file-preview" style="display: none;">
+              <div class="resume-chip-info">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                <div>
+                  <strong id="preview-resume-name">Resume.pdf</strong>
+                  <span id="preview-resume-size">120 KB</span>
+                </div>
+              </div>
+              <div class="resume-chip-actions">
+                <button type="button" class="btn-icon" id="btn-download-attached-resume" title="Download Resume">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                </button>
+                <button type="button" class="btn-icon btn-danger-icon" id="btn-remove-resume" title="Remove Resume">
+                  &times;
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="form-group" style="margin-top: 14px;">
+          <label for="form-notes">Application & Interview Notes</label>
+          <textarea id="form-notes" rows="3" placeholder="Recruiter name, key points discussed, follow-up checklist..."></textarea>
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-form">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-job">Save Application</button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Detailed View & Interview Rounds Timeline -->
+  <div class="modal-backdrop" id="modal-detail-view">
+    <div class="modal-card modal-card-large">
+      <div class="modal-header">
+        <div>
+          <h3 id="detail-job-title">Role Title</h3>
+          <span class="detail-subtitle" id="detail-company-mode">Company • Mode</span>
+        </div>
+        <button class="btn-close-modal" id="btn-close-detail">&times;</button>
+      </div>
+
+      <div class="detail-body">
+        
+        <!-- Summary Strip -->
+        <div class="detail-strip">
+          <div class="detail-item">
+            <span class="detail-label">Status</span>
+            <div id="detail-status-badge"></div>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Current Stage</span>
+            <div id="detail-round-badge"></div>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Compensation</span>
+            <span class="detail-val" id="detail-salary">—</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Applied Date</span>
+            <span class="detail-val" id="detail-date">—</span>
+          </div>
+          <div class="detail-item" id="detail-link-container">
+            <span class="detail-label">Job URL</span>
+            <a href="#" target="_blank" id="detail-url-link" class="btn-text-link">Open Posting ↗</a>
+          </div>
+        </div>
+
+        <!-- Attached Resume Banner -->
+        <div class="detail-resume-banner" id="detail-resume-container">
+          <div class="resume-banner-left">
+            <div class="resume-icon-badge">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            </div>
+            <div>
+              <div class="resume-title" id="detail-resume-name">No Resume Attached</div>
+              <div class="resume-meta" id="detail-resume-meta">Upload a tailored resume in edit mode</div>
+            </div>
+          </div>
+          <button id="btn-detail-download-resume" class="btn btn-secondary btn-sm" style="display: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Download Resume
+          </button>
+        </div>
+
+        <!-- Interview Timeline Section -->
+        <div class="detail-section">
+          <div class="detail-section-header">
+            <h4>Interview Milestones & Rounds</h4>
+            <button id="btn-add-interview-round" class="btn btn-secondary btn-xs">+ Add Round</button>
+          </div>
+          <div class="timeline-list" id="detail-timeline-list">
+            <!-- Dynamically populated rounds -->
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="detail-section">
+          <h4>Notes & Key Takeaways</h4>
+          <div class="detail-notes-box" id="detail-notes-text">No notes provided.</div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-detail-delete" class="btn btn-danger">Delete Job</button>
+        <button id="btn-detail-edit" class="btn btn-primary">Edit Application</button>
+      </div>
+    </div>
+  </div>
+
+
+
+  <script src="app.js"></script>
+</body>
+</html>
